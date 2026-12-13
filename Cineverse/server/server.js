@@ -1,4 +1,3 @@
-
 import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
@@ -11,25 +10,40 @@ import { functions, inngest } from './inngest/index.js';
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.use(express.json());
+app.use(cors());
+
+// Health route
 app.get('/health', (req, res) => {
     return res.status(200).json({
         message: 'Server is Live'
     });
 });
 
-app.use(express.json());
-app.use(cors());
+// Clerk middleware
 app.use(clerkMiddleware());
 
-
+// Inngest route
 app.use('/api/inngest', serve({
     client: inngest,
     functions
 }));
 
+// Connect MongoDB
+let isConnected = false;
+
+const connectDatabase = async () => {
+    if (isConnected) {
+        return;
+    }
+
+    await connectDB();
+    isConnected = true;
+};
+
 // Local development
 if (process.env.NODE_ENV !== 'production') {
-    connectDB()
+    connectDatabase()
         .then(() => {
             app.listen(PORT, () => {
                 console.log(`Server running at http://localhost:${PORT}`);
@@ -41,5 +55,5 @@ if (process.env.NODE_ENV !== 'production') {
         });
 }
 
-// Vercel deployment
+// Export for Vercel
 export default app;
